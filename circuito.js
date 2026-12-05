@@ -97,7 +97,6 @@ function drawFullCircuitMonitor(action, boomDeg) {
     [{ n: 'STICK2', x: bx + bw*0.24, a: isStick, d: -1 }, { n: 'BCKT1', x: bx + bw*0.46, a: isBucket, d: -1 }, { n: 'BOOM1', x: bx + bw*0.66, a: isUp || isDown, d: isUp ? -1 : 1 }, { n: 'TRVL R', x: bx + bw*0.84, a: isTravel, d: 1 }].forEach(s => drawSpool(ictx, s.x, by + bh*0.08, spW, spH, s.n, s.a, s.a ? s.d : 0));
     [{ n: 'STICK1', x: bx + bw*0.24, a: isStick, d: -1 }, { n: 'BOOM2', x: bx + bw*0.66, a: isUp, d: -1 }, { n: 'BCKT2', x: bx + bw*0.84, a: isBucket, d: -1 }].forEach(s => drawSpool(ictx, s.x, by + bh*0.56, spW, spH, s.n, s.a, s.a ? s.d : 0));
 
-    // Válvula BDRV y Cilindros (3) y (48)
     const boomX = bx + bw * 0.66;
     ictx.fillStyle = isDown ? '#FFCD11' : cGreen;
     ictx.fillRect(boomX - 20, by + 6, 17, 9); ictx.strokeRect(boomX - 20, by + 6, 17, 9);
@@ -179,3 +178,4 @@ function animate() {
     } else if (action !== 'NEUTRO') {
         title.innerText = 'CIRCUITO ACTIVO: ' + action; pBar.style.width = '68%';
     } else {
+        document.getElementById('valA2').innerText = '85 bar'; document.getElementById('valB2').innerText = '32 bar';
