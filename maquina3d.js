@@ -4,7 +4,7 @@ scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.FogExp2(0xcbd5e1, 0.011);
 
 const camera = new THREE.PerspectiveCamera(56, container.clientWidth / container.clientHeight, 0.1, 180);
-camera.position.set(1.1, 3.1, 1.25); // Inicia en 1ra persona dentro de la cabina
+camera.position.set(1.1, 3.1, 1.25);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
@@ -15,14 +15,12 @@ const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.target.set(6.5, 2.2, -0.3);
 
-// Iluminación solar realista
 scene.add(new THREE.HemisphereLight(0xffffff, 0x6b533b, 0.95));
 const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.4);
 sunLight.position.set(22, 32, 18);
 sunLight.castShadow = true;
 scene.add(sunLight);
 
-// Suelo de tierra y carretera asfaltada (como tu segunda imagen)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: 0x8c6d46, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -33,7 +31,6 @@ road.rotation.x = -Math.PI / 2;
 road.position.set(0, 0.02, -3.5);
 scene.add(road);
 
-// Zanja excavada y tubo de concreto al frente
 const trench = new THREE.Mesh(new THREE.BoxGeometry(14, 0.1, 3.5), new THREE.MeshStandardMaterial({ color: 0x4a3520 }));
 trench.position.set(7.5, 0.03, 1.5);
 scene.add(trench);
@@ -43,25 +40,19 @@ pipeConcrete.rotation.z = Math.PI / 2;
 pipeConcrete.position.set(8.2, 0.65, 1.6);
 scene.add(pipeConcrete);
 
-// Volquete minero al costado
 const truckBed = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.6, 2.6), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 }));
 truckBed.position.set(8.0, 1.6, -4.2);
 scene.add(truckBed);
 
-// Materiales CAT
 const matCatYellow = new THREE.MeshStandardMaterial({ color: 0xFFCD11, metalness: 0.35, roughness: 0.35 });
 const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x181a1f, metalness: 0.6, roughness: 0.4 });
 const matHydBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.5, roughness: 0.25 });
 const matChrome = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9, roughness: 0.1 });
 const matGlass = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
 
-// ==========================================
-// EXCAVADORA CAT 395 COMPLETA CON OPERADOR
-// ==========================================
 const excavatorGroup = new THREE.Group();
 scene.add(excavatorGroup);
 
-// Tren de rodaje (Orugas)
 [-1.45, 1.45].forEach(zPos => {
     const belt = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.85, 0.95), matDarkSteel);
     belt.position.set(0, 0.425, zPos);
@@ -75,7 +66,6 @@ scene.add(excavatorGroup);
     });
 });
 
-// Tornamesa Giratoria
 const upperHouse = new THREE.Group();
 upperHouse.position.set(0, 0.95, 0);
 excavatorGroup.add(upperHouse);
@@ -89,7 +79,6 @@ const cw = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.55, 2.95), matDarkSteel);
 cw.position.set(-2.3, 0.8, 0);
 upperHouse.add(cw);
 
-// Cabina acristalada con Operador adentro (visible en 3ra persona)
 const cabFrame = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.2), matDarkSteel);
 cabFrame.position.set(0.95, 1.3, 0.85);
 upperHouse.add(cabFrame);
@@ -98,7 +87,6 @@ const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.83, 1.3, 1.23), matGlass
 cabGlass.position.set(0.95, 1.4, 0.85);
 upperHouse.add(cabGlass);
 
-// Operador con casco amarillo dentro de la cabina
 const opTorso = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.35), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
 opTorso.position.set(0.9, 1.25, 0.85);
 upperHouse.add(opTorso);
@@ -106,7 +94,6 @@ const opHelmet = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), matCatYel
 opHelmet.position.set(0.9, 1.72, 0.85);
 upperHouse.add(opHelmet);
 
-// Pluma Principal (Boom)
 const boomPivot = new THREE.Group();
 boomPivot.position.set(1.2, 1.2, -0.2);
 upperHouse.add(boomPivot);
@@ -116,7 +103,6 @@ boomMesh.position.set(2.6, 0.22, 0);
 boomMesh.castShadow = true;
 boomPivot.add(boomMesh);
 
-// Cilindros Azules de Pluma (3 LH & 48 RH)
 const boomCylGroup = new THREE.Group();
 boomCylGroup.position.set(0.3, -0.4, 0);
 upperHouse.add(boomCylGroup);
@@ -127,7 +113,6 @@ upperHouse.add(boomCylGroup);
     cr.rotation.z = -Math.PI / 2; cr.position.set(2.7, 0, z); boomCylGroup.add(cr);
 });
 
-// Brazo (Stick)
 const stickPivot = new THREE.Group();
 stickPivot.position.set(5.2, 0.22, 0);
 boomPivot.add(stickPivot);
@@ -139,7 +124,6 @@ stickPivot.add(stickMesh);
 const stickCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.1, 16), matHydBlue);
 stickCyl.rotation.z = -Math.PI / 2; stickCyl.position.set(3.3, 0.85, 0); boomPivot.add(stickCyl);
 
-// Cucharón (Bucket)
 const bucketPivot = new THREE.Group();
 bucketPivot.position.set(3.2, -0.1, 0);
 stickPivot.add(bucketPivot);
@@ -151,7 +135,6 @@ bucketPivot.add(bucketMesh);
 const bucketCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.7, 16), matHydBlue);
 bucketCyl.rotation.z = -Math.PI / 2; bucketCyl.position.set(1.4, 0.42, 0); stickPivot.add(bucketCyl);
 
-// Alternar entre Vista Cabina (1ra Persona) y Vista Exterior 360° (3ra Persona)
 let isFirstPerson = true;
 function toggleCameraView() {
     isFirstPerson = !isFirstPerson;
