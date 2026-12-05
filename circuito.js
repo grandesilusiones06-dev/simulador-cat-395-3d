@@ -179,3 +179,12 @@ function animate() {
         title.innerText = 'CIRCUITO ACTIVO: ' + action; pBar.style.width = '68%';
     } else {
         document.getElementById('valA2').innerText = '85 bar'; document.getElementById('valB2').innerText = '32 bar';
+        document.getElementById('valBdrv').innerText = 'BDRV CERRADA';
+        title.innerText = 'SISTEMA HIDRÁULICO CAT 395 — NEUTRO'; pBar.style.width = '20%';
+    }
+
+    drawFullCircuitMonitor(action, boomDeg);
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
