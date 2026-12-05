@@ -1,0 +1,84 @@
+@import url('https://googleapis.com');
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; user-select: none; }
+body { background: #090a0d; color: #f8fafc; height: 100vh; width: 100vw; overflow: hidden; position: relative; }
+
+#threeContainer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+
+/* CAPA 1: MARCO DE CABINA EN PRIMERA PERSONA */
+.cab-frame-layer { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: opacity 0.25s; }
+.pillar-left { position: absolute; top: 0; bottom: 0; left: 20%; width: 20px; background: linear-gradient(90deg, #111317, #272b33 50%, #0d0f12); transform: skewX(-4deg); box-shadow: 6px 0 20px rgba(0,0,0,0.85); }
+.pillar-right { position: absolute; top: 0; bottom: 0; right: 26%; width: 20px; background: linear-gradient(90deg, #0d0f12, #272b33 50%, #111317); transform: skewX(4deg); box-shadow: -6px 0 20px rgba(0,0,0,0.85); }
+.roof-bar { position: absolute; top: 0; left: 0; right: 0; height: 32px; background: linear-gradient(180deg, #0f1115, #22262e); border-bottom: 3px solid #FFCD11; display: flex; align-items: center; justify-content: space-between; padding: 0 23%; }
+.cab-light { width: 40px; height: 10px; background: #fffbeb; border-radius: 6px; box-shadow: 0 0 16px #fef08a; }
+.cab-model { font-family: 'Chakra Petch', sans-serif; font-size: 11.5px; font-weight: 700; color: #FFCD11; letter-spacing: 1px; }
+.side-mirror { position: absolute; top: 14%; left: 11%; width: 70px; height: 110px; background: #181a1f; border: 4px solid #090a0d; border-radius: 10px; padding: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); }
+.mirror-glass { width: 100%; height: 100%; border-radius: 6px; background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 55%, #8c6d46 56%, #5c452b 100%); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 5px; font-size: 8px; color: #fff; text-shadow: 0 1px 3px #000; }
+
+/* CAPA 2: MANDOS Y PANTALLAS HUD */
+.hud-layer { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+.hud-layer button, .hud-layer input, .hydraulic-monitor { pointer-events: auto; }
+
+.hud-radar { position: absolute; top: 12px; left: 12px; width: 106px; height: 106px; border-radius: 50%; background: rgba(15, 23, 42, 0.88); border: 4px solid #FFCD11; box-shadow: 0 0 20px rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; }
+.radar-ring { width: 88px; height: 88px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.3); position: relative; background: radial-gradient(circle, #1e293b 0%, #090d16 100%); }
+.radar-n { position: absolute; top: 2px; left: 38px; background: #000; color: #FFCD11; font-size: 9px; font-weight: 900; padding: 0 4px; border-radius: 3px; }
+.radar-dot-cat { position: absolute; top: 40px; left: 40px; width: 8px; height: 8px; background: #FFCD11; border-radius: 50%; box-shadow: 0 0 8px #FFCD11; }
+
+/* BARRA SUPERIOR CENTRAL */
+.top-progress { position: absolute; top: 38px; left: 50%; transform: translateX(-50%); width: 290px; background: rgba(12, 14, 18, 0.88); border: 1.5px solid #334155; border-radius: 6px; padding: 4px 8px; text-align: center; }
+.prog-title { font-family: 'Chakra Petch', sans-serif; font-size: 10px; font-weight: 700; color: #FFCD11; margin-bottom: 3px; }
+.hazard-bar { height: 10px; background: #1e293b; border-radius: 4px; overflow: hidden; border: 1px solid #000; }
+.hazard-fill { height: 100%; background: repeating-linear-gradient(-45deg, #FFCD11, #FFCD11 8px, #111 8px, #111 16px); transition: width 0.2s; }
+
+/* BOTONES DERECHOS */
+.hud-top-right { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.fuel-bar { background: rgba(12, 14, 18, 0.9); border: 2px solid #334155; border-radius: 6px; padding: 3px 7px; display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.fuel-cells { display: flex; gap: 2px; }
+.fuel-cells i { display: block; width: 10px; height: 13px; background: #334155; border-radius: 2px; }
+.fuel-cells i.on { background: linear-gradient(180deg, #fde047, #eab308); }
+
+.action-stack { display: flex; flex-direction: column; gap: 7px; }
+.round-hud-btn { width: 52px; height: 52px; border-radius: 50%; background: rgba(15, 18, 24, 0.92); border: 2.5px solid #e2e8f0; color: #fff; font-size: 8.5px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.85); transition: 0.15s; line-height: 1.1; }
+.round-hud-btn.active { border-color: #22c55e; color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.5); }
+.round-hud-btn.locked { border-color: #ef4444; color: #ef4444; }
+
+/* MONITOR DEL PLANO HIDRÁULICO EN VIVO (DERECHA) */
+.hydraulic-monitor { position: absolute; right: 74px; top: 12px; width: 390px; height: 265px; background: #12151c; border: 3px solid #FFCD11; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.9); }
+.mon-header { background: #181c24; padding: 4px 8px; font-family: 'Chakra Petch', sans-serif; font-size: 9.5px; font-weight: 700; color: #FFCD11; display: flex; justify-content: space-between; border-bottom: 1px solid #334155; }
+.mon-content { flex: 1; display: grid; grid-template-columns: 1.55fr 1fr; background: #fff; overflow: hidden; }
+#isoCanvas { width: 100%; height: 100%; display: block; }
+.mon-telemetry { background: #0c131f; padding: 5px; display: flex; flex-direction: column; justify-content: space-around; border-left: 2px solid #FFCD11; }
+.t-cell { background: rgba(255,255,255,0.06); padding: 3px 6px; border-radius: 4px; }
+.t-cell span { display: block; font-size: 7.5px; color: #94a3b8; font-weight: 700; }
+.t-cell b { font-family: 'Chakra Petch', sans-serif; font-size: 11px; color: #FFCD11; }
+.mon-footer { background: #0f172a; color: #e2e8f0; font-size: 8.5px; padding: 4px 7px; border-top: 1px solid #1e293b; }
+
+/* JOYSTICKS LATERALES CON FUELLE */
+.joystick-mount { position: absolute; bottom: 0; width: 165px; height: 165px; background: linear-gradient(180deg, #272b33 0%, #121418 100%); border-top: 3px solid #3f4552; display: flex; justify-content: center; align-items: flex-start; padding-top: 12px; }
+.left-mount { left: 11%; border-radius: 24px 40px 0 0; border-right: 3px solid #111; }
+.right-mount { right: 10%; border-radius: 40px 24px 0 0; border-left: 3px solid #111; }
+.joy-boot { width: 92px; height: 105px; border-radius: 50% 50% 20% 20%; background: repeating-linear-gradient(0deg, #181a1f, #181a1f 8px, #090a0c 8px, #090a0c 14px); border: 2px solid #333; display: flex; align-items: center; justify-content: center; }
+.joy-handle { width: 110px; background: #14161b; border: 2px solid #FFCD11; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 20px #000; }
+.joy-lbl { font-size: 8px; font-weight: 900; text-align: center; color: #e2e8f0; }
+.joy-handle input[type=range] { width: 100%; accent-color: #FFCD11; cursor: pointer; height: 6px; }
+
+/* PEDALES CENTRALES ORUGAS */
+.center-track-pedals { position: absolute; bottom: 0; left: 43%; width: 145px; height: 130px; background: #14161b; border-top: 3px solid #334155; border-radius: 14px 14px 0 0; display: flex; justify-content: space-around; align-items: center; padding: 6px; }
+.track-pedal { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 7.5px; font-weight: 800; color: #cbd5e1; }
+input[type=range].v-pedal { writing-mode: bt-lr; -webkit-appearance: slider-vertical; width: 18px; height: 80px; accent-color: #FFCD11; cursor: pointer; }
+
+/* PEDALES METÁLICOS FRENO Y ACELERADOR */
+.metal-pedals { position: absolute; bottom: 14px; right: 24%; display: flex; gap: 10px; align-items: flex-end; }
+.m-pedal { background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%); border: 2px solid #1e293b; border-radius: 6px; color: #0f172a; font-weight: 900; font-size: 8px; cursor: pointer; box-shadow: 0 5px 12px #000; transition: 0.1s; }
+.m-pedal:active, .m-pedal.pressed { transform: scale(0.93); background: #FFCD11; }
+.m-pedal.brake { width: 52px; height: 44px; }
+.m-pedal.accel { width: 36px; height: 80px; }
+
+/* RULETA DE ACCIONES RÁPIDAS */
+.quick-wheel { position: absolute; bottom: 14px; left: 14px; width: 112px; height: 112px; border-radius: 50%; background: rgba(15, 18, 24, 0.92); border: 3px solid #f8fafc; box-shadow: 0 6px 20px #000; }
+.qw-btn { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: #1e293b; border: 1.5px solid #FFCD11; color: #fff; font-size: 12px; cursor: pointer; }
+.qw-btn:hover { background: #FFCD11; color: #000; }
+.qw-btn.top { top: 5px; left: 38px; }
+.qw-btn.bottom { bottom: 5px; left: 38px; }
+.qw-btn.left { top: 38px; left: 5px; }
+.qw-btn.right { top: 38px; right: 5px; }
+.qw-center { position: absolute; top: 36px; left: 36px; width: 34px; height: 34px; border-radius: 50%; background: #FFCD11; color: #000; font-weight: 900; font-size: 8.5px; border: 2px solid #fff; cursor: pointer; }
