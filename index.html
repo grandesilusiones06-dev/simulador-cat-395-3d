@@ -114,3 +114,69 @@
             <button class="qw" style="top:37px;left:5px;" onclick="stepBkt(15)">🔄</button>
             <button class="qw" style="top:35px;left:35px;width:34px;height:34px;background:#FFCD11;color:#000;font-weight:900;font-size:9px;" onclick="resetAll()">CAT</button>
             <button class="qw" style="top:37px;right:5px;" onclick="stepBkt(-15)">⤵️</button>
+    function drawCircuit(act, boomDeg) {
+        const w = iC.width, h = iC.height; ictx.clearRect(0,0,w,h);
+        const isUp = act === 'BOOM_UP', isDn = act === 'BOOM_DOWN', mov = act !== 'NEUTRO';
+        const bx = w*0.1, by = h*0.34, bw = w*0.82, bh = h*0.58;
+        ictx.strokeStyle = '#64748b'; ictx.setLineDash([4,2]); ictx.strokeRect(bx,by,bw,bh); ictx.setLineDash([]);
+        pipe([[bx+bw+12,by+bh*0.25],[bx+6,by+bh*0.25]], mov ? '#ef4444' : '#0ea5e9', mov);
+        pipe([[bx+bw+12,by+bh*0.74],[bx+6,by+bh*0.74]], isUp ? '#ef4444' : '#0ea5e9', isUp);
+
+        const bmX = bx + bw*0.66;
+        ictx.fillStyle = (isUp||isDn) ? '#FFCD11' : '#e2e8f0'; ictx.fillRect(bmX, by+6, 12, bh*0.34); ictx.strokeRect(bmX, by+6, 12, bh*0.34);
+        ictx.fillStyle = isUp ? '#FFCD11' : '#e2e8f0'; ictx.fillRect(bmX, by+bh*0.56, 12, bh*0.34); ictx.strokeRect(bmX, by+bh*0.56, 12, bh*0.34);
+
+        const hC = isUp ? '#ef4444' : (isDn ? '#0ea5e9' : '#84cc16'), rC = isDn ? '#ef4444' : (isUp ? '#0ea5e9' : '#84cc16');
+        const cY = by - 38, cH = 26, cW = 11, c3 = bmX - 26, c48 = bmX + 20, norm = (boomDeg + 22)/60;
+        pipe([[bmX+3,by+6],[bmX+3,by-10],[c3+5,by-10],[c3+5,cY+6]], rC, isUp||isDn, isUp);
+        pipe([[bmX+9,by+6],[bmX+9,by-5],[c48+5,by-5],[c48+5,cY+20]], hC, isUp||isDn, isDn);
+
+        [{x:c3,t:'3'},{x:c48,t:'48'}].forEach(c => {
+            ictx.fillStyle = '#fff'; ictx.strokeStyle = '#000'; ictx.fillRect(c.x,cY,cW,cH); ictx.strokeRect(c.x,cY,cW,cH);
+            const pY = cY + cH*(0.68 - norm*0.45);
+            ictx.fillStyle = rC; ictx.fillRect(c.x+1, cY+1, cW-2, pY-cY-1);
+            ictx.fillStyle = hC; ictx.fillRect(c.x+1, pY+3, cW-2, (cY+cH)-(pY+3)-1);
+            const rL = 5 + norm*10; ictx.fillStyle = '#cbd5e1'; ictx.fillRect(c.x+3.5, cY-rL, 4, rL); ictx.strokeRect(c.x+3.5, cY-rL, 4, rL);
+            ictx.fillStyle = '#000'; ictx.font = 'bold 7px Arial'; ictx.fillText(c.t, c.x+2, cY-rL-2);
+        });
+    }
+
+    function loop() {
+        requestAnimationFrame(loop); tick++;
+        if (!engOn) rpm = Math.max(0, rpm - 25); else if (isAccel) rpm = Math.min(2100, rpm + 12); else if (isBrake) rpm = Math.max(900, rpm - 18); else rpm = rpm > 1800 ? rpm - 5 : (rpm < 1800 ? rpm + 5 : 1800);
+        document.getElementById('vRpm').innerText = Math.round(rpm) + ' RPM';
+        if (autoMode && engOn && !locked) document.getElementById('lBoom').value = (Math.sin(tick * 0.035) * 24 + 8).toFixed(1);
+
+        const ok = engOn && !locked && !isBrake;
+        const boom = ok ? parseFloat(document.getElementById('lBoom').value) : prevBoom;
+        const stick = ok ? parseFloat(document.getElementById('lStick').value) : 0;
+        const bkt = ok ? parseFloat(document.getElementById('lBkt').value) : 0;
+        const swing = ok ? parseFloat(document.getElementById('lSwing').value) : 0;
+        const drv = ok ? (parseFloat(document.getElementById('lTrkL').value) + parseFloat(document.getElementById('lTrkR').value)) * 0.5 : 0;
+
+        let act = 'NEUTRO';
+        if (ok) {
+            if (boom - prevBoom > 0.08) { boomState = 'UP'; holdTimer = 14; }
+            else if (prevBoom - boom > 0.08) { boomState = 'DOWN'; holdTimer = 14; }
+            else if (holdTimer > 0) holdTimer--; else boomState = 'HOLD';
+            if (boomState === 'UP') act = 'BOOM_UP'; else if (boomState === 'DOWN') act = 'BOOM_DOWN';
+        }
+        prevBoom = boom;
+
+        if (act === 'BOOM_UP') {
+            const p = Math.round(215 + (rpm/2100)*135); document.getElementById('vA2').innerText = p+' bar'; document.getElementById('vB2').innerText = '18 bar';
+            document.getElementById('vBdrv').innerText = 'P1 + P2 → A2'; document.getElementById('topTitle').innerText = 'SUBIENDO PLUMA ('+p+' BAR)'; document.getElementById('pBar').style.width = '90%';
+        } else if (act === 'BOOM_DOWN') {
+            document.getElementById('vA2').innerText = '24 bar'; document.getElementById('vB2').innerText = '135 bar';
+            document.getElementById('vBdrv').innerText = 'BDRV ABIERTA'; document.getElementById('topTitle').innerText = 'BAJANDO PLUMA (BDRV ABIERTA)'; document.getElementById('pBar').style.width = '55%';
+        } else {
+            document.getElementById('vA2').innerText = '85 bar'; document.getElementById('vB2').innerText = '32 bar';
+            document.getElementById('vBdrv').innerText = 'BDRV CERRADA'; document.getElementById('topTitle').innerText = 'SISTEMA HIDRÁULICO CAT 395 — LISTO'; document.getElementById('pBar').style.width = '20%';
+        }
+        drawWorld(boom, stick, bkt, swing, drv);
+        drawCircuit(act, boom);
+    }
+    loop();
+</script>
+</body>
+</html>
