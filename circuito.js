@@ -183,8 +183,8 @@ function animate() {
         title.innerText = 'SISTEMA HIDRÁULICO CAT 395 — NEUTRO'; pBar.style.width = '20%';
     }
 
-    drawFullCircuitMonitor(action, boomDeg);
-    controls.update();
+     drawFullCircuitMonitor(action, boomDeg);
+    updateCamera();
     renderer.render(scene, camera);
 }
 animate();
