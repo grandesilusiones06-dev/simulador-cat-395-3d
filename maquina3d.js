@@ -1,146 +1,206 @@
 const container = document.getElementById('threeContainer');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.FogExp2(0xcbd5e1, 0.011);
+const canvas3d = document.createElement('canvas');
+canvas3d.style.width = '100%';
+canvas3d.style.height = '100%';
+canvas3d.style.display = 'block';
+container.appendChild(canvas3d);
+const ctx3 = canvas3d.getContext('2d');
 
-const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 180);
-camera.position.set(1.1, 3.1, 1.25);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-container.appendChild(renderer.domElement);
-
-// Control de cámara orbital 360° nativo (sin librerías externas)
-let camTarget = new THREE.Vector3(6.5, 2.2, -0.3);
-let isDragging = false, prevMouse = { x: 0, y: 0 }, camAngle = 0, camPitch = 0.25, camDist = 14;
 let isFirstPerson = true;
+let camYaw = 0.55, camPitch = 0.28, camZoom = 1.0;
+let isDragging = false, prevM = { x: 0, y: 0 };
 
-container.addEventListener('mousedown', (e) => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+// Simular objeto 'camera' y 'renderer' para compatibilidad con circuito.js
+const camera = { aspect: 1, updateProjectionMatrix() {} };
+const renderer = {
+    setSize(w, h) { canvas3d.width = w; canvas3d.height = h; },
+    render() { draw3DWorld(); }
+};
+const scene = {};
+
+// Rotación 360° con el mouse en vista exterior
+container.addEventListener('mousedown', (e) => { isDragging = true; prevM = { x: e.clientX, y: e.clientY }; });
 window.addEventListener('mouseup', () => { isDragging = false; });
 window.addEventListener('mousemove', (e) => {
     if (!isDragging || isFirstPerson) return;
-    camAngle -= (e.clientX - prevMouse.x) * 0.008;
-    camPitch = Math.max(0.1, Math.min(1.2, camPitch + (e.clientY - prevMouse.y) * 0.008));
-    prevMouse = { x: e.clientX, y: e.clientY };
+    camYaw -= (e.clientX - prevM.x) * 0.008;
+    camPitch = Math.max(0.08, Math.min(0.85, camPitch + (e.clientY - prevM.y) * 0.006));
+    prevM = { x: e.clientX, y: e.clientY };
 });
 container.addEventListener('wheel', (e) => {
-    if (!isFirstPerson) camDist = Math.max(6, Math.min(24, camDist + e.deltaY * 0.01));
+    if (!isFirstPerson) camZoom = Math.max(0.6, Math.min(1.8, camZoom - e.deltaY * 0.001));
 });
-
-function updateCamera() {
-    if (isFirstPerson) {
-        camera.position.set(1.1, 3.1, 1.25);
-        camera.lookAt(6.5, 2.2, -0.3);
-    } else {
-        camera.position.set(
-            camTarget.x + Math.sin(camAngle) * Math.cos(camPitch) * camDist,
-            camTarget.y + Math.sin(camPitch) * camDist,
-            camTarget.z + Math.cos(camAngle) * Math.cos(camPitch) * camDist
-        );
-        camera.lookAt(camTarget);
-    }
-}
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0x6b533b, 0.95));
-const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.4);
-sunLight.position.set(22, 32, 18);
-scene.add(sunLight);
-
-// Suelo, carretera, zanja y volquete
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: 0x8c6d46, roughness: 0.95 }));
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
-
-const road = new THREE.Mesh(new THREE.PlaneGeometry(140, 8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }));
-road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, -3.5);
-scene.add(road);
-
-const trench = new THREE.Mesh(new THREE.BoxGeometry(14, 0.1, 3.5), new THREE.MeshStandardMaterial({ color: 0x4a3520 }));
-trench.position.set(7.5, 0.03, 1.5);
-scene.add(trench);
-
-const pipeConcrete = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 4.2, 20), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 }));
-pipeConcrete.rotation.z = Math.PI / 2; pipeConcrete.position.set(8.2, 0.65, 1.6);
-scene.add(pipeConcrete);
-
-const truckBed = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.6, 2.6), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 }));
-truckBed.position.set(8.0, 1.6, -4.2);
-scene.add(truckBed);
-
-const matCatYellow = new THREE.MeshStandardMaterial({ color: 0xFFCD11, metalness: 0.35, roughness: 0.35 });
-const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x181a1f, metalness: 0.6, roughness: 0.4 });
-const matHydBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.5, roughness: 0.25 });
-const matChrome = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9, roughness: 0.1 });
-const matGlass = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
-
-const excavatorGroup = new THREE.Group();
-scene.add(excavatorGroup);
-
-[-1.45, 1.45].forEach(zPos => {
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.85, 0.95), matDarkSteel);
-    belt.position.set(0, 0.425, zPos); excavatorGroup.add(belt);
-    [-2.4, 2.4].forEach(xPos => {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.98, 20), matCatYellow);
-        wheel.rotation.x = Math.PI / 2; wheel.position.set(xPos, 0.425, zPos); excavatorGroup.add(wheel);
-    });
-});
-
-const upperHouse = new THREE.Group();
-upperHouse.position.set(0, 0.95, 0);
-excavatorGroup.add(upperHouse);
-
-const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.45, 2.9), matCatYellow);
-bodyMesh.position.set(-0.4, 0.75, 0); upperHouse.add(bodyMesh);
-const cw = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.55, 2.95), matDarkSteel);
-cw.position.set(-2.3, 0.8, 0); upperHouse.add(cw);
-const cabFrame = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.2), matDarkSteel);
-cabFrame.position.set(0.95, 1.3, 0.85); upperHouse.add(cabFrame);
-const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.83, 1.3, 1.23), matGlass);
-cabGlass.position.set(0.95, 1.4, 0.85); upperHouse.add(cabGlass);
-
-const opTorso = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.35), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
-opTorso.position.set(0.9, 1.25, 0.85); upperHouse.add(opTorso);
-const opHelmet = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), matCatYellow);
-opHelmet.position.set(0.9, 1.72, 0.85); upperHouse.add(opHelmet);
-
-const boomPivot = new THREE.Group();
-boomPivot.position.set(1.2, 1.2, -0.2); upperHouse.add(boomPivot);
-const boomMesh = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.68, 0.65), matCatYellow);
-boomMesh.position.set(2.6, 0.22, 0); boomPivot.add(boomMesh);
-
-const boomCylGroup = new THREE.Group();
-boomCylGroup.position.set(0.3, -0.4, 0); upperHouse.add(boomCylGroup);
-[-0.45, 0.45].forEach(z => {
-    const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 2.4, 16), matHydBlue);
-    cb.rotation.z = -Math.PI / 2; cb.position.set(1.2, 0, z); boomCylGroup.add(cb);
-    const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 2.3, 16), matChrome);
-    cr.rotation.z = -Math.PI / 2; cr.position.set(2.7, 0, z); boomCylGroup.add(cr);
-});
-
-const stickPivot = new THREE.Group();
-stickPivot.position.set(5.2, 0.22, 0); boomPivot.add(stickPivot);
-const stickMesh = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.48, 0.48), matCatYellow);
-stickMesh.position.set(1.45, -0.1, 0); stickPivot.add(stickMesh);
-const stickCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.1, 16), matHydBlue);
-stickCyl.rotation.z = -Math.PI / 2; stickCyl.position.set(3.3, 0.85, 0); boomPivot.add(stickCyl);
-
-const bucketPivot = new THREE.Group();
-bucketPivot.position.set(3.2, -0.1, 0); stickPivot.add(bucketPivot);
-const bucketMesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 1.2), matDarkSteel);
-bucketMesh.position.set(0.45, -0.35, 0); bucketPivot.add(bucketMesh);
-const bucketCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.7, 16), matHydBlue);
-bucketCyl.rotation.z = -Math.PI / 2; bucketCyl.position.set(1.4, 0.42, 0); stickPivot.add(bucketCyl);
 
 function toggleCameraView() {
     isFirstPerson = !isFirstPerson;
     const cabLayer = document.getElementById('cabFrameLayer');
     const btn = document.getElementById('btnCam');
     if (isFirstPerson) {
-        cabLayer.style.opacity = '1'; btn.innerHTML = '🎥<br>CABINA';
-        camTarget.set(6.5, 2.2, -0.3);
+        cabLayer.style.opacity = '1';
+        btn.innerHTML = '🎥<br>CABINA';
     } else {
-        cabLayer.style.opacity = '0'; btn.innerHTML = '🎥<br>EXT 3D';
-        camTarget.set(2.0, 2.2, 0); camAngle = 0.7;
+        cabLayer.style.opacity = '0';
+        btn.innerHTML = '🎥<br>EXT 3D';
     }
 }
+
+// Estado articulado de la máquina (actualizado desde circuito.js)
+const THREE = { MathUtils: { degToRad: (d) => d * Math.PI / 180 } };
+const excavatorGroup = { position: { x: 0 } };
+const upperHouse = { rotation: { y: 0 } };
+const boomPivot = { rotation: { z: 0 } };
+const boomCylGroup = { rotation: { z: 0 } };
+const stickPivot = { rotation: { z: 0 } };
+const bucketPivot = { rotation: { z: 0 } };
+
+// Proyector 3D Perspectiva Real (X, Y, Z -> Pantalla 2D)
+function project3D(x, y, z, w, h) {
+    // Rotación Y (órbita) y X (inclinación)
+    const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+    let rx = x * cosY - z * sinY;
+    let rz = x * sinY + z * cosY;
+
+    const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+    let ry = y * cosP - rz * sinP;
+    rz = y * sinP + rz * cosP;
+
+    const fov = 560 * camZoom;
+    const dist = 16 + rz;
+    const scale = fov / Math.max(2, dist);
+    return {
+        x: w * 0.45 + rx * scale,
+        y: h * 0.65 - ry * scale,
+        s: scale
+    };
+}
+
+function drawBox3D(cx, cy, cz, sx, sy, sz, colorTop, colorFront, colorSide, w, h) {
+    const hw = sx / 2, hh = sy / 2, hd = sz / 2;
+    const pts = [
+        project3D(cx - hw, cy + hh, cz - hd, w, h), // 0: top-back-left
+        project3D(cx + hw, cy + hh, cz - hd, w, h), // 1: top-back-right
+        project3D(cx + hw, cy + hh, cz + hd, w, h), // 2: top-front-right
+        project3D(cx - hw, cy + hh, cz + hd, w, h), // 3: top-front-left
+        project3D(cx - hw, cy - hh, cz + hd, w, h), // 4: bot-front-left
+        project3D(cx + hw, cy - hh, cz + hd, w, h), // 5: bot-front-right
+        project3D(cx + hw, cy - hh, cz - hd, w, h)  // 6: bot-back-right
+    ];
+
+    // Cara Frontal
+    ctx3.fillStyle = colorFront; ctx3.strokeStyle = '#111827'; ctx3.lineWidth = 1.2;
+    ctx3.beginPath(); ctx3.moveTo(pts[3].x, pts[3].y); ctx3.lineTo(pts[2].x, pts[2].y);
+    ctx3.lineTo(pts[5].x, pts[5].y); ctx3.lineTo(pts[4].x, pts[4].y); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+
+    // Cara Lateral Derecha
+    ctx3.fillStyle = colorSide;
+    ctx3.beginPath(); ctx3.moveTo(pts[2].x, pts[2].y); ctx3.lineTo(pts[1].x, pts[1].y);
+    ctx3.lineTo(pts[6].x, pts[6].y); ctx3.lineTo(pts[5].x, pts[5].y); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+
+    // Cara Superior
+    ctx3.fillStyle = colorTop;
+    ctx3.beginPath(); ctx3.moveTo(pts[0].x, pts[0].y); ctx3.lineTo(pts[1].x, pts[1].y);
+    ctx3.lineTo(pts[2].x, pts[2].y); ctx3.lineTo(pts[3].x, pts[3].y); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+}
+
+function draw3DWorld() {
+    const w = canvas3d.width, h = canvas3d.height;
+    ctx3.clearRect(0, 0, w, h);
+
+    // 1. Cielo luminoso y horizonte de obra minera
+    const sky = ctx3.createLinearGradient(0, 0, 0, h * 0.58);
+    sky.addColorStop(0, '#38bdf8');
+    sky.addColorStop(0.7, '#bae6fd');
+    sky.addColorStop(1, '#fef3c7');
+    ctx3.fillStyle = sky; ctx3.fillRect(0, 0, w, h);
+
+    // Montañas y edificios de obra al fondo
+    ctx3.fillStyle = '#94a3b8';
+    ctx3.beginPath(); ctx3.moveTo(0, h*0.52); ctx3.lineTo(w*0.25, h*0.36); ctx3.lineTo(w*0.55, h*0.46); ctx3.lineTo(w*0.85, h*0.32); ctx3.lineTo(w, h*0.44); ctx3.lineTo(w, h*0.6); ctx3.lineTo(0, h*0.6); ctx3.fill();
+
+    // Suelo de tierra excavada
+    const ground = ctx3.createLinearGradient(0, h * 0.48, 0, h);
+    ground.addColorStop(0, '#a17c50');
+    ground.addColorStop(1, '#5c4326');
+    ctx3.fillStyle = ground; ctx3.fillRect(0, h * 0.48, w, h * 0.52);
+
+    const boomDeg = (boomPivot.rotation.z * 180 / Math.PI) - 26;
+    const stickDeg = -(stickPivot.rotation.z * 180 / Math.PI) - 64;
+    const bucketDeg = -(bucketPivot.rotation.z * 180 / Math.PI) - 42;
+    const swingDeg = -(upperHouse.rotation.y * 180 / Math.PI);
+    const driveX = excavatorGroup.position.x;
+
+    if (isFirstPerson) {
+        // ======================================================
+        // MODO 1: VISTA DESDE ADENTRO DE LA CABINA (1RA PERSONA)
+        // ======================================================
+        // Carretera, zanja, tubería y volquete rojo afuera
+        ctx3.fillStyle = '#334155';
+        ctx3.beginPath(); ctx3.moveTo(w*0.65, h*0.48); ctx3.lineTo(w, h*0.58); ctx3.lineTo(w, h*0.75); ctx3.lineTo(w*0.52, h*0.48); ctx3.fill();
+
+        // Volquete rojo a la derecha
+        ctx3.fillStyle = '#b91c1c'; ctx3.strokeStyle = '#111'; ctx3.lineWidth = 2;
+        ctx3.fillRect(w*0.66, h*0.44, 150, 62); ctx3.strokeRect(w*0.66, h*0.44, 150, 62);
+        ctx3.fillStyle = '#78350f';
+        ctx3.beginPath(); ctx3.ellipse(w*0.66 + 75, h*0.44, 70, 14, 0, Math.PI, 0); ctx3.fill();
+
+        // Zanja excavada y tubería de concreto al centro
+        ctx3.fillStyle = '#4a3520';
+        ctx3.beginPath(); ctx3.ellipse(w*0.45, h*0.64, 160, 42, 0, 0, Math.PI*2); ctx3.fill();
+        ctx3.fillStyle = '#94a3b8'; ctx3.strokeStyle = '#334155';
+        ctx3.beginPath(); ctx3.roundRect(w*0.36, h*0.59, 135, 32, 14); ctx3.fill(); ctx3.stroke();
+
+        // Capó lateral derecho amarillo CAT
+        ctx3.fillStyle = '#FFCD11'; ctx3.strokeStyle = '#111'; ctx3.lineWidth = 2;
+        ctx3.beginPath(); ctx3.moveTo(w*0.58, h); ctx3.lineTo(w*0.62, h*0.68); ctx3.lineTo(w*0.78, h*0.72); ctx3.lineTo(w*0.78, h); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+
+        // BRAZO ARTICULADO CAT 395 VISTO DESDE LA VENTANA DE CABINA
+        ctx3.save();
+        ctx3.translate(w * 0.56 + swingDeg * 1.4, h * 0.78);
+        const bRad = (-36 - boomDeg) * Math.PI / 180;
+        ctx3.rotate(bRad);
+
+        // Pluma robusta amarilla
+        const bGrad = ctx3.createLinearGradient(0, -25, 0, 25);
+        bGrad.addColorStop(0, '#ffe047'); bGrad.addColorStop(1, '#c99a00');
+        ctx3.fillStyle = bGrad; ctx3.strokeStyle = '#111'; ctx3.lineWidth = 2.5;
+        ctx3.beginPath(); ctx3.moveTo(0, -22); ctx3.lineTo(170, -32); ctx3.lineTo(310, -15); ctx3.lineTo(310, 15); ctx3.lineTo(170, 12); ctx3.lineTo(0, 24); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+        ctx3.fillStyle = '#111'; ctx3.font = '900 18px Chakra Petch'; ctx3.fillText('CAT', 135, -4);
+
+        // Cilindros Azules (3 y 48) + vástago cromado
+        ctx3.fillStyle = '#1d4ed8'; ctx3.fillRect(25, 16, 125, 18); ctx3.strokeRect(25, 16, 125, 18);
+        const rodLen = 58 + boomDeg * 0.9;
+        ctx3.fillStyle = '#f8fafc'; ctx3.fillRect(150, 19, rodLen, 11); ctx3.strokeRect(150, 19, rodLen, 11);
+
+        // Brazo (Stick)
+        ctx3.translate(310, 0);
+        ctx3.rotate((76 + stickDeg) * Math.PI / 180);
+        ctx3.fillStyle = '#2563eb'; ctx3.fillRect(-130, -38, 105, 14); ctx3.strokeRect(-130, -38, 105, 14);
+        ctx3.fillStyle = '#f8fafc'; ctx3.fillRect(-25, -35, 38 + stickDeg * 0.4, 8);
+        ctx3.fillStyle = bGrad;
+        ctx3.beginPath(); ctx3.moveTo(-24, -16); ctx3.lineTo(205, -9); ctx3.lineTo(205, 9); ctx3.lineTo(-24, 16); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+
+        // Cucharón con tierra
+        ctx3.translate(205, 0);
+        ctx3.rotate((36 + bucketDeg) * Math.PI / 180);
+        ctx3.fillStyle = '#1f2937'; ctx3.strokeStyle = '#FFCD11'; ctx3.lineWidth = 2;
+        ctx3.beginPath(); ctx3.moveTo(0, 0); ctx3.lineTo(48, 8); ctx3.quadraticCurveTo(68, 48, 26, 62); ctx3.lineTo(-10, 38); ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+        ctx3.restore();
+
+    } else {
+        // ======================================================
+        // MODO 2: EXCAVADORA 3D EXTERIOR COMPLETA (360° CON MOUSE)
+        // ======================================================
+        // Grilla 3D en el suelo
+        ctx3.strokeStyle = 'rgba(255, 205, 17, 0.25)'; ctx3.lineWidth = 1;
+        for (let i = -8; i <= 8; i += 2) {
+            const p1 = project3D(i, 0, -8, w, h), p2 = project3D(i, 0, 8, w, h);
+            ctx3.beginPath(); ctx3.moveTo(p1.x, p1.y); ctx3.lineTo(p2.x, p2.y); ctx3.stroke();
+            const p3 = project3D(-8, 0, i, w, h), p4 = project3D(8, 0, i, w, h);
+            ctx3.beginPath(); ctx3.moveTo(p3.x, p3.y); ctx3.lineTo(p4.x, p4.y); ctx3.stroke();
+        }
+
+        // Orugas 3D Izquierda y Derecha
+        drawBox3D(driveX, 0.45, -1.5, 5.4, 0.85, 0.9, '#334155', '#181a1f', '#0f172a', w, h);
+        drawBox3D(driveX, 0.45, 1.5, 5.4, 0.85, 0.9, '#334155', '#181a1f', '#0f172a', w, h);
+
+        // Chasis Superior Amarillo CAT 395 + Contrapeso + Cabina con Operador
