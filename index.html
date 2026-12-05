@@ -114,6 +114,133 @@
             <button class="qw" style="top:37px;left:5px;" onclick="stepBkt(15)">🔄</button>
             <button class="qw" style="top:35px;left:35px;width:34px;height:34px;background:#FFCD11;color:#000;font-weight:900;font-size:9px;" onclick="resetAll()">CAT</button>
             <button class="qw" style="top:37px;right:5px;" onclick="stepBkt(-15)">⤵️</button>
+                       <button class="qw" style="bottom:5px;left:37px;" onclick="stepBoom(-10)">⬇️</button>
+        </div>
+    </div>
+
+<script>
+    const wC = document.getElementById('worldCanvas'), wctx = wC.getContext('2d');
+    const iC = document.getElementById('isoCanvas'), ictx = iC.getContext('2d');
+    let tick = 0, engOn = true, locked = false, autoMode = false, firstPerson = true, rpm = 1800, isAccel = false, isBrake = false;
+    let prevBoom = 0, boomState = 'HOLD', holdTimer = 0, yaw = 0.55, pitch = 0.28, drag = false, pm = {x:0,y:0};
+
+    function resize() {
+        wC.width = window.innerWidth; wC.height = window.innerHeight;
+        iC.width = iC.parentElement.clientWidth; iC.height = iC.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resize); resize();
+
+    wC.addEventListener('mousedown', e => { drag = true; pm = {x:e.clientX, y:e.clientY}; });
+    window.addEventListener('mouseup', () => drag = false);
+    window.addEventListener('mousemove', e => {
+        if (!drag || firstPerson) return;
+        yaw -= (e.clientX - pm.x) * 0.008;
+        pitch = Math.max(0.1, Math.min(0.85, pitch + (e.clientY - pm.y) * 0.006));
+        pm = {x:e.clientX, y:e.clientY};
+    });
+
+    function toggleCam() {
+        firstPerson = !firstPerson;
+        document.getElementById('cabFrame').style.opacity = firstPerson ? '1' : '0';
+        document.getElementById('btnCam').innerHTML = firstPerson ? '🎥<br>CABINA' : '🎥<br>EXT 3D';
+    }
+    function toggleEng() {
+        engOn = !engOn; document.getElementById('btnEng').classList.toggle('on', engOn);
+        document.getElementById('engTag').innerText = engOn ? '● ON' : '○ OFF';
+        document.getElementById('engTag').style.color = engOn ? '#22c55e' : '#ef4444';
+        if (!engOn) autoMode = false;
+    }
+    function toggleLock() {
+        locked = !locked; const b = document.getElementById('btnLock');
+        b.classList.toggle('lock', locked); b.innerText = locked ? '🔒' : '🔑';
+        if (locked) autoMode = false;
+    }
+    function toggleAuto() { if (engOn && !locked) { autoMode = !autoMode; document.getElementById('btnAuto').classList.toggle('on', autoMode); } }
+    function stepBoom(d) { if (engOn && !locked) { autoMode = false; const e = document.getElementById('lBoom'); e.value = Math.max(-22, Math.min(38, parseFloat(e.value) + d)); } }
+    function stepBkt(d) { if (engOn && !locked) { autoMode = false; const e = document.getElementById('lBkt'); e.value = Math.max(-45, Math.min(45, parseFloat(e.value) + d)); } }
+    function resetAll() { autoMode = false; ['lBoom','lStick','lBkt','lSwing','lTrkL','lTrkR'].forEach(id => document.getElementById(id).value = 0); }
+
+    function proj(x, y, z, w, h) {
+        const rx = x * Math.cos(yaw) - z * Math.sin(yaw), rz0 = x * Math.sin(yaw) + z * Math.cos(yaw);
+        const ry = y * Math.cos(pitch) - rz0 * Math.sin(pitch), rz = y * Math.sin(pitch) + rz0 * Math.cos(pitch);
+        const s = 540 / Math.max(2, 16 + rz);
+        return { x: w * 0.44 + rx * s, y: h * 0.66 - ry * s, s };
+    }
+
+    function box3D(cx, cy, cz, sx, sy, sz, cT, cF, cS, w, h) {
+        const hw = sx/2, hh = sy/2, hd = sz/2;
+        const p = [
+            proj(cx-hw,cy+hh,cz-hd,w,h), proj(cx+hw,cy+hh,cz-hd,w,h), proj(cx+hw,cy+hh,cz+hd,w,h), proj(cx-hw,cy+hh,cz+hd,w,h),
+            proj(cx-hw,cy-hh,cz+hd,w,h), proj(cx+hw,cy-hh,cz+hd,w,h), proj(cx+hw,cy-hh,cz-hd,w,h)
+        ];
+        wctx.strokeStyle = '#111827'; wctx.lineWidth = 1.2;
+        wctx.fillStyle = cF; wctx.beginPath(); wctx.moveTo(p[3].x,p[3].y); wctx.lineTo(p[2].x,p[2].y); wctx.lineTo(p[5].x,p[5].y); wctx.lineTo(p[4].x,p[4].y); wctx.closePath(); wctx.fill(); wctx.stroke();
+        wctx.fillStyle = cS; wctx.beginPath(); wctx.moveTo(p[2].x,p[2].y); wctx.lineTo(p[1].x,p[1].y); wctx.lineTo(p[6].x,p[6].y); wctx.lineTo(p[5].x,p[5].y); wctx.closePath(); wctx.fill(); wctx.stroke();
+        wctx.fillStyle = cT; wctx.beginPath(); wctx.moveTo(p[0].x,p[0].y); wctx.lineTo(p[1].x,p[1].y); wctx.lineTo(p[2].x,p[2].y); wctx.lineTo(p[3].x,p[3].y); wctx.closePath(); wctx.fill(); wctx.stroke();
+    }
+
+    function drawWorld(boomDeg, stickDeg, bktDeg, swingDeg, driveX) {
+        const w = wC.width, h = wC.height;
+        const sky = wctx.createLinearGradient(0, 0, 0, h * 0.56);
+        sky.addColorStop(0, '#38bdf8'); sky.addColorStop(0.75, '#bae6fd'); sky.addColorStop(1, '#fef3c7');
+        wctx.fillStyle = sky; wctx.fillRect(0, 0, w, h);
+
+        wctx.fillStyle = '#94a3b8'; wctx.beginPath(); wctx.moveTo(0,h*0.52); wctx.lineTo(w*0.25,h*0.35); wctx.lineTo(w*0.58,h*0.46); wctx.lineTo(w*0.88,h*0.31); wctx.lineTo(w,h*0.44); wctx.lineTo(w,h*0.6); wctx.lineTo(0,h*0.6); wctx.fill();
+        const gnd = wctx.createLinearGradient(0, h*0.48, 0, h); gnd.addColorStop(0, '#a17c50'); gnd.addColorStop(1, '#5c4326');
+        wctx.fillStyle = gnd; wctx.fillRect(0, h*0.48, w, h*0.52);
+
+        if (firstPerson) {
+            wctx.fillStyle = '#334155'; wctx.beginPath(); wctx.moveTo(w*0.65,h*0.48); wctx.lineTo(w,h*0.58); wctx.lineTo(w,h*0.75); wctx.lineTo(w*0.52,h*0.48); wctx.fill();
+            wctx.fillStyle = '#b91c1c'; wctx.fillRect(w*0.65, h*0.44, 145, 58); wctx.strokeRect(w*0.65, h*0.44, 145, 58);
+            wctx.fillStyle = '#4a3520'; wctx.beginPath(); wctx.ellipse(w*0.44, h*0.64, 155, 40, 0, 0, Math.PI*2); wctx.fill();
+            wctx.fillStyle = '#94a3b8'; wctx.beginPath(); wctx.roundRect(w*0.35, h*0.59, 130, 30, 14); wctx.fill(); wctx.stroke();
+
+            wctx.fillStyle = '#FFCD11'; wctx.strokeStyle = '#111'; wctx.lineWidth = 2;
+            wctx.beginPath(); wctx.moveTo(w*0.58,h); wctx.lineTo(w*0.62,h*0.68); wctx.lineTo(w*0.78,h*0.72); wctx.lineTo(w*0.78,h); wctx.closePath(); wctx.fill(); wctx.stroke();
+
+            wctx.save(); wctx.translate(w*0.55 + swingDeg*1.3, h*0.78);
+            wctx.rotate((-36 - boomDeg) * Math.PI / 180);
+            wctx.fillStyle = '#FFCD11'; wctx.beginPath(); wctx.moveTo(0,-22); wctx.lineTo(170,-32); wctx.lineTo(310,-15); wctx.lineTo(310,15); wctx.lineTo(170,12); wctx.lineTo(0,24); wctx.closePath(); wctx.fill(); wctx.stroke();
+            wctx.fillStyle = '#111'; wctx.font = '900 18px Arial'; wctx.fillText('CAT', 135, -4);
+            wctx.fillStyle = '#1d4ed8'; wctx.fillRect(25, 16, 125, 18); wctx.strokeRect(25, 16, 125, 18);
+            wctx.fillStyle = '#f8fafc'; wctx.fillRect(150, 19, 58 + boomDeg*0.9, 11); wctx.strokeRect(150, 19, 58 + boomDeg*0.9, 11);
+
+            wctx.translate(310, 0); wctx.rotate((76 + stickDeg) * Math.PI / 180);
+            wctx.fillStyle = '#2563eb'; wctx.fillRect(-130, -38, 105, 14); wctx.strokeRect(-130, -38, 105, 14);
+            wctx.fillStyle = '#f8fafc'; wctx.fillRect(-25, -35, 38 + stickDeg*0.4, 8);
+            wctx.fillStyle = '#eab308'; wctx.beginPath(); wctx.moveTo(-24,-16); wctx.lineTo(205,-9); wctx.lineTo(205,9); wctx.lineTo(-24,16); wctx.closePath(); wctx.fill(); wctx.stroke();
+
+            wctx.translate(205, 0); wctx.rotate((36 + bktDeg) * Math.PI / 180);
+            wctx.fillStyle = '#1f2937'; wctx.strokeStyle = '#FFCD11'; wctx.beginPath(); wctx.moveTo(0,0); wctx.lineTo(48,8); wctx.quadraticCurveTo(68,48,26,62); wctx.lineTo(-10,38); wctx.closePath(); wctx.fill(); wctx.stroke();
+            wctx.restore();
+        } else {
+            box3D(driveX, 0.45, -1.5, 5.4, 0.85, 0.9, '#334155', '#181a1f', '#0f172a', w, h);
+            box3D(driveX, 0.45, 1.5, 5.4, 0.85, 0.9, '#334155', '#181a1f', '#0f172a', w, h);
+            box3D(driveX - 0.3, 1.65, 0, 4.4, 1.4, 2.8, '#ffe047', '#FFCD11', '#c99a00', w, h);
+            box3D(driveX - 2.2, 1.7, 0, 1.0, 1.5, 2.85, '#334155', '#181a1f', '#090a0d', w, h);
+            box3D(driveX + 1.0, 2.35, 0.85, 1.7, 1.7, 1.15, '#1e293b', '#38bdf8', '#0284c7', w, h);
+
+            const p0 = proj(driveX + 1.2, 2.1, -0.2, w, h), bRad = (-36 - boomDeg) * Math.PI / 180;
+            const bx = driveX + 1.2 + Math.cos(bRad) * 4.8, by = 2.1 - Math.sin(bRad) * 4.8, p1 = proj(bx, by, -0.2, w, h);
+            const c0 = proj(driveX + 0.5, 1.3, -0.2, w, h), c1 = proj(driveX + 1.2 + Math.cos(bRad)*2.3, 2.1 - Math.sin(bRad)*2.3 - 0.3, -0.2, w, h);
+            wctx.lineCap = 'round';
+            wctx.strokeStyle = '#1d4ed8'; wctx.lineWidth = 10 * p0.s / 35; wctx.beginPath(); wctx.moveTo(c0.x,c0.y); wctx.lineTo(c1.x,c1.y); wctx.stroke();
+            wctx.strokeStyle = '#FFCD11'; wctx.lineWidth = 22 * p0.s / 35; wctx.beginPath(); wctx.moveTo(p0.x,p0.y); wctx.lineTo(p1.x,p1.y); wctx.stroke();
+
+            const sRad = bRad + (76 + stickDeg) * Math.PI / 180, sx = bx + Math.cos(sRad) * 3.4, sy = by - Math.sin(sRad) * 3.4, p2 = proj(sx, sy, -0.2, w, h);
+            wctx.strokeStyle = '#eab308'; wctx.lineWidth = 15 * p0.s / 35; wctx.beginPath(); wctx.moveTo(p1.x,p1.y); wctx.lineTo(p2.x,p2.y); wctx.stroke();
+            const bkRad = sRad + (36 + bktDeg) * Math.PI / 180, p3 = proj(sx + Math.cos(bkRad)*1.1, sy - Math.sin(bkRad)*1.1, -0.2, w, h);
+            wctx.strokeStyle = '#181a1f'; wctx.lineWidth = 20 * p0.s / 35; wctx.beginPath(); wctx.moveTo(p2.x,p2.y); wctx.lineTo(p3.x,p3.y); wctx.stroke();
+        }
+    }
+
+    function pipe(pts, col, act, rev = false) {
+        ictx.save(); ictx.strokeStyle = col; ictx.lineWidth = 2.2; ictx.beginPath(); ictx.moveTo(pts[0][0],pts[0][1]);
+        for (let i=1; i<pts.length; i++) ictx.lineTo(pts[i][0],pts[i][1]); ictx.stroke();
+        if (act) { ictx.strokeStyle = '#fff'; ictx.lineWidth = 1.2; ictx.setLineDash([3,5]); ictx.lineDashOffset = rev ? tick*1.4 : -tick*1.4; ictx.stroke(); }
+        ictx.restore();
+    }
+
     function drawCircuit(act, boomDeg) {
         const w = iC.width, h = iC.height; ictx.clearRect(0,0,w,h);
         const isUp = act === 'BOOM_UP', isDn = act === 'BOOM_DOWN', mov = act !== 'NEUTRO';
