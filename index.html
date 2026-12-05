@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>CAT 395 NEXT-GEN 3D SIMULATOR // Three.js + M0177089-01</title>
+<style>
+    @import url('https://googleapis.com');
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; user-select: none; }
+    body { background: #090a0d; color: #f8fafc; height: 100vh; width: 100vw; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* TOP BAR */
+    .topbar {
+        height: 42px; background: linear-gradient(90deg, #111318, #1f232c, #111318);
+        border-bottom: 3px solid #FFCD11; display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+        z-index: 20; box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: 'Chakra Petch', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+    .cat-pill { background: #FFCD11; color: #000; padding: 2px 9px; border-radius: 3px; font-weight: 900; box-shadow: 0 0 10px rgba(255,205,17,0.4); }
+    .hud-pills { display: flex; gap: 10px; font-size: 11.5px; }
+    .pill { background: #07080a; border: 1px solid #333; padding: 3px 11px; border-radius: 4px; color: #94a3b8; }
+    .pill b { color: #FFCD11; font-family: 'Chakra Petch', sans-serif; }
+
+    /* 3-COLUMN FULLSCREEN WORKSPACE */
+    .workspace {
+        height: calc(100vh - 42px);
+        display: grid;
+        grid-template-columns: 350px 1.15fr 1fr;
+        gap: 8px;
+        padding: 8px;
+        background: #07080b;
+    }
+
+    /* 1. LEFT PANEL: REALISTIC TOP-DOWN OPERATOR CABIN */
+    .cabin-panel {
+        background: radial-gradient(circle at 50% 45%, #2b2f38 0%, #121419 88%);
+        border: 1px solid #383d4a; border-top: 3px solid #FFCD11; border-radius: 10px;
+        display: flex; flex-direction: column; justify-content: space-between; padding: 8px; position: relative;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+    }
+    .cab-tag {
+        font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; color: #FFCD11;
+        text-align: center; background: rgba(0,0,0,0.65); padding: 3px; border-radius: 5px; border: 1px solid rgba(255,205,17,0.3);
+    }
+    .cab-upper { display: flex; flex-direction: column; align-items: center; position: relative; margin-top: 4px; }
+    .dash-monitor {
+        width: 145px; height: 58px; background: #181b20; border: 3px solid #475569; border-radius: 7px;
+        padding: 3px; box-shadow: 0 6px 15px rgba(0,0,0,0.9); z-index: 2;
+    }
+    .dash-lcd {
+        width: 100%; height: 100%; background: radial-gradient(circle, #0c2d48, #040f1a);
+        border-radius: 4px; display: flex; justify-content: space-around; align-items: center; padding: 2px;
+    }
+    .dial-gauge {
+        width: 42px; height: 42px; border-radius: 50%; border: 2px solid #38bdf8;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.5);
+    }
+    .dial-val { font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; color: #FFCD11; line-height: 1; }
+    .dial-lbl { font-size: 7px; color: #93c5fd; font-weight: 700; }
+
+    .lever-deck { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; margin-top: -8px; z-index: 5; }
+    .lever-bank {
+        background: linear-gradient(180deg, #FFCD11 0%, #c99a00 100%);
+        border: 2px solid #111; border-radius: 7px; padding: 6px 5px;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.9); width: 116px;
+    }
+    .bank-title { font-size: 8px; font-weight: 900; color: #000; text-align: center; margin-bottom: 4px; text-transform: uppercase; }
+    .levers-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+    .lever-slot {
+        background: #181a1f; border-radius: 5px; padding: 4px 1px;
+        display: flex; flex-direction: column; align-items: center; border: 1px solid #333;
+    }
+    .num-badge {
+        background: #fff; color: #000; font-size: 8px; font-weight: 900;
+        width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 3px;
+    }
+    input[type=range].mech-lever {
+        writing-mode: bt-lr; -webkit-appearance: slider-vertical;
+        width: 15px; height: 64px; accent-color: #FFCD11; cursor: grab;
+    }
+    .lever-tag { font-size: 7px; color: #e2e8f0; font-weight: 700; margin-top: 3px; text-align: center; }
+
+    .wheel-wrap {
+        width: 90px; height: 90px; border-radius: 50%; border: 9px solid #181a1f;
+        box-shadow: 0 0 0 2px #4b5563, 0 8px 18px rgba(0,0,0,0.9);
+        display: flex; align-items: center; justify-content: center; margin-top: 16px;
+    }
+    .wheel-hub {
+        width: 36px; height: 22px; background: #1f232b; border: 1.5px solid #FFCD11;
+        border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 7.5px; font-weight: 900; color: #FFCD11;
+    }
+
+    .cab-floor {
+        display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 6px; align-items: end;
+        background: #121418; border-top: 2px solid #2b303b; border-radius: 7px; padding: 7px;
+    }
+    .side-pod {
+        background: #1b1e24; border: 1px solid #333844; border-radius: 6px; padding: 6px;
+        display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .pedal-row { display: flex; gap: 7px; align-items: flex-end; justify-content: center; }
+    .pedal-btn {
+        background: repeating-linear-gradient(0deg, #272a30, #272a30 3px, #111317 3px, #111317 6px);
+        border: 1.5px solid #64748b; border-radius: 4px; color: #fff; font-weight: 800; font-size: 8.5px;
+        cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+        padding: 4px; transition: 0.1s; box-shadow: 0 4px 8px #000;
+    }
+    .pedal-btn:active, .pedal-btn.pressed { transform: scale(0.94); border-color: #FFCD11; box-shadow: 0 0 12px rgba(255,205,17,0.6); }
+    .p-brake { width: 34px; height: 46px; }
+    .p-accel { width: 32px; height: 68px; border-color: #FFCD11; }
+    .seat-rim {
+        height: 22px; background: linear-gradient(180deg, #2d3139, #15171c);
+        border: 1px solid #475569; border-radius: 14px 14px 2px 2px;
+        display: flex; align-items: center; justify-content: center; font-size: 8.5px; color: #94a3b8; font-weight: 700;
+    }
+
+    /* 2. CENTER PANEL: REAL THREE.JS 360° 3D ENGINE */
+    .center-3d {
+        background: #1a202c; border: 1px solid #374151; border-top: 3px solid #FFCD11;
+        border-radius: 10px; position: relative; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+    }
+    #threeContainer { width: 100%; height: 100%; cursor: grab; }
+    #threeContainer:active { cursor: grabbing; }
+    .overlay-top {
+        position: absolute; top: 10px; left: 10px; right: 10px; z-index: 10;
+        display: flex; justify-content: space-between; pointer-events: none;
+    }
+    .badge-3d {
+        background: rgba(12, 14, 18, 0.88); backdrop-filter: blur(4px); color: #FFCD11; padding: 5px 11px;
+        border-radius: 5px; font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700;
+        border-left: 3px solid #FFCD11;
+    }
+    .cam-bar {
+        position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 10;
+        background: rgba(12, 14, 18, 0.88); backdrop-filter: blur(4px); padding: 5px; border-radius: 7px;
+        display: flex; gap: 6px; justify-content: center;
+    }
+    .cam-btn {
+        background: #1f2937; color: #e5e7eb; border: 1px solid #4b5563;
+        padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .cam-btn.active, .cam-btn:hover { background: #FFCD11; color: #000; border-color: #FFCD11; }
+
+    /* 3. RIGHT PANEL: FULL HYDRAULIC SCHEMATIC */
+    .right-iso {
+        background: #ffffff; border: 1px solid #374151; border-top: 3px solid #FFCD11;
+        border-radius: 10px; position: relative; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+    }
+    .iso-status-bar {
+        position: absolute; bottom: 8px; left: 10px; right: 10px; z-index: 10;
+        background: #0f172a; color: #f8fafc; padding: 6px 11px; border-radius: 6px;
+        font-size: 10.5px; border-left: 4px solid #FFCD11;
+    }
+    #isoCanvas { width: 100%; height: 100%; display: block; }
+</style>
+<!-- CARGA DEL MOTOR 3D REAL THREE.JS Y CONTROLES DE CÁMARA 360° -->
+<script src="https://cloudflare.com"></script>
+<script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="brand"><span class="cat-pill">CAT</span><span>395 NEXT-GEN // REAL-TIME 3D WEBGL SIMULATOR (M0177089-01)</span></div>
+        <div class="hud-pills">
+            <div class="pill">PUERTO A2: <b id="hudA2">85 bar</b></div>
+            <div class="pill">PUERTO B2: <b id="hudB2">32 bar</b></div>
+            <div class="pill">MOTOR C18: <b id="hudRpm">1800 RPM</b></div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <!-- COLUMNA 1: CABINA VISTA SUPERIOR -->
+        <div class="cabin-panel">
+            <div class="cab-tag">CABINA DEL OPERADOR (MANDOS EN VIVO)</div>
+            <div class="cab-upper">
+                <div class="dash-monitor">
+                    <div class="dash-lcd">
+                        <div class="dial-gauge"><span class="dial-val" id="lcdP1">35</span><span class="dial-lbl">BAR P1</span></div>
+                        <div class="dial-gauge"><span class="dial-val" id="lcdRpm">1.8k</span><span class="dial-lbl">RPM</span></div>
+                    </div>
+                </div>
+                <div class="lever-deck">
+                    <div class="lever-bank">
+<script>
+    // ==========================================
+    // 1. INICIALIZACIÓN DEL MOTOR 3D THREE.JS
+    // ==========================================
+    const container = document.getElementById('threeContainer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b222c);
+    scene.fog = new THREE.FogExp2(0x1b222c, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(11, 7.5, 12);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(1.5, 2.2, 0);
+
+    // ILUMINACIÓN REALISTA DE ESTUDIO / CANTERA
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3a3228, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.35);
+    dirLight.position.set(12, 18, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    scene.add(dirLight);
+
+    // SUELO DE CANTERA MINERA CON GRILLA
+    const groundGeo = new THREE.PlaneGeometry(60, 60);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3b3127, roughness: 0.9 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const gridHelper = new THREE.GridHelper(40, 40, 0xFFCD11, 0x4a4238);
+    gridHelper.position.y = 0.01;
+    scene.add(gridHelper);
+
+    // MATERIALES METÁLICOS CATERPILLAR REALISTAS
+    const matCatYellow = new THREE.MeshStandardMaterial({ color: 0xFFCD11, metalness: 0.35, roughness: 0.35 });
+    const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x181a1f, metalness: 0.6, roughness: 0.4 });
+    const matHydBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.5, roughness: 0.25 });
+    const matChrome = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.9, roughness: 0.1 });
+    const matGlass = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.2, roughness: 0.1, transparent: true, opacity: 0.55 });
+
+    // ==========================================
+    // 2. CONSTRUCCIÓN 3D ARTICULADA EXCAVADORA CAT 395
+    // ==========================================
+    const excavatorGroup = new THREE.Group();
+    scene.add(excavatorGroup);
+
+    // Tren de rodaje (Orugas Izquierda y Derecha)
+    function createTrack(zPos) {
+        const trackGroup = new THREE.Group();
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.85, 0.95), matDarkSteel);
+        belt.position.set(0, 0.425, zPos);
+        belt.castShadow = true;
+        trackGroup.add(belt);
+
+        // Ruedas guía amarillas
+        [-2.4, 2.4].forEach(xPos => {
+            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.98, 20), matCatYellow);
+            wheel.rotation.x = Math.PI / 2;
+            wheel.position.set(xPos, 0.425, zPos);
+            trackGroup.add(wheel);
+        });
+        return trackGroup;
+    }
+    excavatorGroup.add(createTrack(-1.45));
+    excavatorGroup.add(createTrack(1.45));
+
+    // Tornamesa giratoria (Upper Structure)
+    const upperHouse = new THREE.Group();
+    upperHouse.position.set(0, 0.95, 0);
+    excavatorGroup.add(upperHouse);
+
+    // Chasis principal y contrapeso trasero CAT 395
+    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.45, 2.9), matCatYellow);
+    bodyMesh.position.set(-0.4, 0.75, 0);
+    bodyMesh.castShadow = true;
+    upperHouse.add(bodyMesh);
+
+    const counterweight = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.55, 2.95), matDarkSteel);
+    counterweight.position.set(-2.3, 0.8, 0);
+    counterweight.castShadow = true;
+    upperHouse.add(counterweight);
+
+    // Cabina del operador con vidrios
+    const cabFrame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.75, 1.15), matDarkSteel);
+    cabFrame.position.set(0.95, 1.25, 0.85);
+    cabFrame.castShadow = true;
+    upperHouse.add(cabFrame);
+
+    const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.2, 1.18), matGlass);
+    cabGlass.position.set(0.95, 1.38, 0.85);
+    upperHouse.add(cabGlass);
+
+    // --- PIVOTE 1: PLUMA (BOOM) ---
+    const boomPivot = new THREE.Group();
+    boomPivot.position.set(1.2, 1.15, -0.2);
+    upperHouse.add(boomPivot);
+
+    const boomMesh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 0.65), matCatYellow);
+    boomMesh.position.set(2.5, 0.2, 0);
+    boomMesh.castShadow = true;
+    boomPivot.add(boomMesh);
+
+    // CILINDROS DOBLES DE PLUMA EN AZUL COBALTO (3 LH & 48 RH)
+    const boomCylGroup = new THREE.Group();
+    boomCylGroup.position.set(0.3, -0.45, 0);
+    upperHouse.add(boomCylGroup);
+
+    [-0.48, 0.48].forEach(zOff => {
+        const cylBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.3, 16), matHydBlue);
+        cylBody.rotation.z = -Math.PI / 2;
+        cylBody.position.set(1.15, 0, zOff);
+        cylBody.castShadow = true;
+        boomCylGroup.add(cylBody);
+
+        const cylRod = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.2, 16), matChrome);
+        cylRod.rotation.z = -Math.PI / 2;
+        cylRod.position.set(2.6, 0, zOff);
+        boomCylGroup.add(cylRod);
+    });
+
+    // --- PIVOTE 2: BRAZO (STICK) ---
+    const stickPivot = new THREE.Group();
+    stickPivot.position.set(5.0, 0.2, 0);
+    boomPivot.add(stickPivot);
+
+    const stickMesh = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.48, 0.48), matCatYellow);
+    stickMesh.position.set(1.4, -0.1, 0);
+    stickMesh.castShadow = true;
+    stickPivot.add(stickMesh);
+
+    // Cilindro Azul del Brazo (5)
+    const stickCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.1, 16), matHydBlue);
+    stickCyl.rotation.z = -Math.PI / 2;
+    stickCyl.position.set(3.2, 0.85, 0);
+    boomPivot.add(stickCyl);
+
+    // --- PIVOTE 3: CUCHARÓN (BUCKET) ---
+    const bucketPivot = new THREE.Group();
+    bucketPivot.position.set(3.1, -0.1, 0);
+    stickPivot.add(bucketPivot);
+
+    const bucketMesh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.05, 1.15), matDarkSteel);
+    bucketMesh.position.set(0.45, -0.35, 0);
+    bucketMesh.castShadow = true;
+    bucketPivot.add(bucketMesh);
+
+    // Cilindro Azul del Cucharón (4)
+    const bucketCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.7, 16), matHydBlue);
+    bucketCyl.rotation.z = -Math.PI / 2;
+    bucketCyl.position.set(1.4, 0.42, 0);
+    stickPivot.add(bucketCyl);
+
+    // ==========================================
+    // 3. PLANO HIDRÁULICO COMPLETO (COLUMNA DERECHA)
+    // ==========================================
+    const isoC = document.getElementById('isoCanvas');
+    const ictx = isoC.getContext('2d');
+    let tick = 0, locked = false, rpm = 1800, isAccel = false, isBrake = false;
+    let prevBoom = 0, boomState = 'HOLD', holdTimer = 0;
+
+    function resizeAll() {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        isoC.width = isoC.parentElement.clientWidth;
+        isoC.height = isoC.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeAll);
+    resizeAll();
+
+    function setCameraView(mode, btn) {
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (mode === 'ISO') { camera.position.set(11, 7.5, 12); controls.target.set(1.5, 2.2, 0); }
+        if (mode === 'CYL') { camera.position.set(4.5, 3.8, 5.2); controls.target.set(2.5, 2.6, 0); }
+        if (mode === 'TOP') { camera.position.set(1.5, 16, 0.1); controls.target.set(1.5, 1, 0); }
+    }
+
+    function toggleLock() {
+        locked = !locked;
+        const b = document.getElementById('lockBtn');
+        b.innerText = locked ? '🔒 TRABA ON' : '🔓 TRABA OFF';
+        b.style.borderColor = locked ? '#ef4444' : '#64748b';
+        if (locked) document.getElementById('levAuto').value = 0;
+    }
+    function toggleAutoBtn() { if (!locked) { const e = document.getElementById('levAuto'); e.value = e.value == '1' ? '0' : '1'; } }
+    function accelOn(s) { isAccel = s; document.getElementById('btnAccel').classList.toggle('pressed', s); }
+    function brakeOn(s) { isBrake = s; document.getElementById('btnBrake').classList.toggle('pressed', s); }
+    function resetAll() {
+        ['levBoom','levStick','levBucket','levSwing','levTravel','levAuto'].forEach(id => document.getElementById(id).value = 0);
+    }
+
+    function drawPipe(ctx, pts, color, active, rev = false, w = 2.4) {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+        if (active) {
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 6]);
+            ctx.lineDashOffset = rev ? tick * 1.4 : -tick * 1.4; ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawSpool(ctx, x, y, w, h, label, active, dir) {
+        ctx.save(); const dy = dir * 5;
+        ctx.fillStyle = active ? '#fef08a' : '#ffffff'; ctx.strokeStyle = active ? '#d97706' : '#475569';
+        ctx.lineWidth = active ? 1.8 : 1.1; ctx.fillRect(x, y + dy, w, h); ctx.strokeRect(x, y + dy, w, h);
+        const s = h / 3; ctx.beginPath();
+        ctx.moveTo(x, y + dy + s); ctx.lineTo(x + w, y + dy + s);ctx.moveTo(x, y + dy + s*2); ctx.lineTo(x + w, y + dy + s*2); ctx.stroke();
+        ctx.save(); ctx.translate(x - 3, y + h/2); ctx.rotate(-Math.PI/2);
+        ctx.fillStyle = active ? '#dc2626' : '#334155'; ctx.font = active ? 'bold 8px Inter' : '7px Inter'; ctx.textAlign = 'center';
+        ctx.fillText(label, 0, 0); ctx.restore(); ctx.restore();
+    }
+
+    function renderHydraulicPlan(action, boomDeg) {
+        const w = isoC.width, h = isoC.height; ictx.clearRect(0, 0, w, h);
+        const cRed = '#ef4444', cBlue = '#0ea5e9', cGreen = '#84cc16';
+        const isUp = action === 'BOOM_UP', isDown = action === 'BOOM_DOWN';
+        const isStick = action === 'STICK', isBucket = action === 'BUCKET', isTravel = action === 'TRAVEL';
+        const isMoving = action !== 'NEUTRO';
+
+        const bx = w * 0.12, by = h * 0.28, bw = w * 0.80, bh = h * 0.60;
+        ictx.fillStyle = '#f8fafc'; ictx.strokeStyle = '#64748b'; ictx.lineWidth = 1.4;
+        ictx.setLineDash([5, 3]); ictx.strokeRect(bx, by, bw, bh); ictx.setLineDash([]);
+        ictx.fillStyle = '#0f172a'; ictx.font = 'bold 8px Inter'; ictx.textAlign = 'right';
+        ictx.fillText('(43) VALVE GP - MAIN CONTROL (548-2438)', bx + bw - 4, by - 4);
+
+        const p1Y = by + bh * 0.24, tankY = by + bh * 0.45, p2Y = by + bh * 0.74;
+        drawPipe(ictx, [[bx + bw + 22, p1Y], [bx + 10, p1Y]], isMoving ? cRed : cBlue, isMoving, false, 2.5);
+        ictx.fillStyle = isMoving ? cRed : cBlue; ictx.fillRect(bx + bw + 10, p1Y - 7, 20, 14);
+        ictx.fillStyle = '#fff'; ictx.font = 'bold 8px Inter'; ictx.textAlign = 'center'; ictx.fillText('P1', bx + bw + 20, p1Y + 3);
+
+        drawPipe(ictx, [[bx + 10, tankY], [bx + bw + 8, tankY]], cBlue, isMoving, true, 2);
+        drawPipe(ictx, [[bx + bw + 22, p2Y], [bx + 10, p2Y]], (isUp || isStick || isTravel) ? cRed : cBlue, isUp || isStick || isTravel, false, 2.5);
+        ictx.fillStyle = cRed; ictx.fillRect(bx + bw + 10, p2Y - 7, 20, 14);
+        ictx.fillStyle = '#fff'; ictx.fillText('P2', bx + bw + 20, p2Y + 3);
+
+        const spW = 15, spH = bh * 0.33;
+        [
+            { n: 'AUX(1)', x: bx + bw*0.08, a: false, d: 0 }, { n: 'STICK(2)', x: bx + bw*0.28, a: isStick, d: -1 },
+            { n: 'BUCKET(1)', x: bx + bw*0.50, a: isBucket, d: -1 }, { n: 'BOOM(1)', x: bx + bw*0.68, a: isUp || isDown, d: isUp ? -1 : 1 },
+            { n: 'TRAVEL(R)', x: bx + bw*0.80, a: isTravel, d: 1 }, { n: 'STRAIGHT', x: bx + bw*0.91, a: false, d: 0 }
+        ].forEach(s => drawSpool(ictx, s.x, by + bh*0.08, spW, spH, s.n, s.a, s.a ? s.d : 0));
+
+        [
+            { n: 'STICK(1)', x: bx + bw*0.26, a: isStick, d: -1 }, { n: 'AUX(2)', x: bx + bw*0.50, a: false, d: 0 },
+            { n: 'BOOM(2)', x: bx + bw*0.68, a: isUp, d: -1 }, { n: 'BUCKET(2)', x: bx + bw*0.80, a: isBucket, d: -1 },
+            { n: 'TRAVEL(L)', x: bx + bw*0.91, a: isTravel, d: 1 }
+        ].forEach(s => drawSpool(ictx, s.x, by + bh*0.56, spW, spH, s.n, s.a, s.a ? s.d : 0));
+
+        const boomX = bx + bw * 0.68, bdrvX = boomX - 28, bdrvY = by + 10;
+        ictx.fillStyle = isDown ? '#FFCD11' : cGreen; ictx.strokeStyle = '#0f172a'; ictx.lineWidth = 1.2;
+        ictx.fillRect(bdrvX, bdrvY, 24, 12); ictx.strokeRect(bdrvX, bdrvY, 24, 12);
+        ictx.fillStyle = isDown ? '#000' : '#fff'; ictx.font = 'bold 7px Inter'; ictx.fillText('BDRV', bdrvX + 12, bdrvY + 9);
+
+        const headC = isUp ? cRed : (isDown ? cBlue : cGreen), rodC = isDown ? cRed : (isUp ? cBlue : cGreen);
+        const cylY = by - 52, cylH = 34, cylW = 15, c3X = boomX - 42, c48X = boomX + 28;
+        const boomNorm = (boomDeg + 25) / 65;
+
+        drawPipe(ictx, [[boomX + 4, by + bh*0.08], [boomX + 4, by - 14], [c3X + 7, by - 14], [c3X + 7, cylY + 9]], rodC, isUp || isDown, isUp, 2.2);
+        drawPipe(ictx, [[boomX + 12, by + bh*0.08], [boomX + 12, by - 7], [c48X + 7, by - 7], [c48X + 7, cylY + 26]], headC, isUp || isDown, isDown, 2.4);
+        drawPipe(ictx, [[boomX + 16, by + bh*0.56], [boomX + 22, by + bh*0.56], [boomX + 22, by - 7]], isUp ? cRed : cBlue, isUp, false, 1.8);
+
+        ictx.fillStyle = rodC; ictx.beginPath(); ictx.roundRect(c3X - 24, by - 20, 20, 11, 4); ictx.fill();
+        ictx.fillStyle = '#fff'; ictx.font = 'bold 7.5px Inter'; ictx.fillText('B2', c3X - 14, by - 12);
+        ictx.fillStyle = headC; ictx.beginPath(); ictx.roundRect(c48X + 18, by - 13, 20, 11, 4); ictx.fill();
+        ictx.fillStyle = '#fff'; ictx.fillText('A2', c48X + 28, by - 5);
+
+        [{ x: c3X, t: '(3) LH' }, { x: c48X, t: '(48) RH' }].forEach(c => {
+            ictx.fillStyle = '#fff'; ictx.strokeStyle = '#0f172a'; ictx.lineWidth = 1.3;
+            ictx.fillRect(c.x, cylY, cylW, cylH); ictx.strokeRect(c.x, cylY, cylW, cylH);
+            const pY = cylY + cylH * (0.68 - boomNorm * 0.45);
+            ictx.fillStyle = rodC; ictx.fillRect(c.x + 1, cylY + 1, cylW - 2, pY - cylY - 1);
+            ictx.fillStyle = headC; ictx.fillRect(c.x + 1, pY + 4, cylW - 2, (cylY + cylH) - (pY + 4) - 1);
+            ictx.fillStyle = '#fff'; ictx.fillRect(c.x + 1, pY, cylW - 2, 4);
+            const rL = 7 + boomNorm * 13;
+            ictx.fillStyle = '#cbd5e1'; ictx.fillRect(c.x + 5, cylY - rL, 5, rL); ictx.strokeRect(c.x + 5, cylY - rL, 5, rL);
+            ictx.fillStyle = '#0f172a'; ictx.font = 'bold 7.5px Inter'; ictx.fillText(c.t, c.x + 7, cylY - rL - 3);
+        });
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        tick++;
+
+        if (isAccel) rpm = Math.min(2100, rpm + 12);
+        else if (isBrake) rpm = Math.max(900, rpm - 18);
+        else rpm = rpm > 1800 ? rpm - 5 : (rpm < 1800 ? rpm + 5 : 1800);
+
+        document.getElementById('hudRpm').innerText = Math.round(rpm) + ' RPM';
+        document.getElementById('lcdRpm').innerText = (rpm / 1000).toFixed(1) + 'k';
+
+        if (document.getElementById('levAuto').value == '1' && !locked) {
+            document.getElementById('levBoom').value = (Math.sin(tick * 0.035) * 28 + 8).toFixed(1);
+        }
+
+        const boomDeg = locked ? prevBoom : parseFloat(document.getElementById('levBoom').value);
+        const stickDeg = locked ? 0 : parseFloat(document.getElementById('levStick').value);
+        const bucketDeg = locked ? 0 : parseFloat(document.getElementById('levBucket').value);
+        const swingDeg = locked ? 0 : parseFloat(document.getElementById('levSwing').value);
+        const driveX = locked ? 0 : parseFloat(document.getElementById('levTravel').value);
+
+        excavatorGroup.position.x = driveX;
+        upperHouse.rotation.y = THREE.MathUtils.degToRad(-swingDeg);
+        boomPivot.rotation.z = THREE.MathUtils.degToRad(28 + boomDeg);
+        boomCylGroup.rotation.z = THREE.MathUtils.degToRad(34 + boomDeg * 0.85);
+        stickPivot.rotation.z = THREE.MathUtils.degToRad(-68 - stickDeg);
+        bucketPivot.rotation.z = THREE.MathUtils.degToRad(-45 - bucketDeg);
+
+        let action = 'NEUTRO';
+        if (!locked && !isBrake) {
+            if (boomDeg - prevBoom > 0.08) { boomState = 'UP'; holdTimer = 14; }
+            else if (prevBoom - boomDeg > 0.08) { boomState = 'DOWN'; holdTimer = 14; }
+            else if (holdTimer > 0) holdTimer--;
+            else boomState = 'HOLD';
+
+            if (boomState === 'UP') action = 'BOOM_UP';
+            else if (boomState === 'DOWN') action = 'BOOM_DOWN';
+            else if (Math.abs(stickDeg) > 3) action = 'STICK';
+            else if (Math.abs(bucketDeg) > 3) action = 'BUCKET';
+            else if (Math.abs(driveX) > 0.3) action = 'TRAVEL';
+        }
+        prevBoom = boomDeg;
+
+        const logic = document.getElementById('logicBar');
+        if (locked || isBrake) {
+            document.getElementById('hudA2').innerText = '85 bar'; document.getElementById('hudB2').innerText = '32 bar';
+            document.getElementById('lcdP1').innerText = '35';
+            logic.innerHTML = '<b>Sistema Bloqueado / Frenado:</b> Sin señal piloto hacia los carretes de control.';
+        } else if (action === 'BOOM_UP') {
+            const p = Math.round(215 + (rpm / 2100) * 135);
+            document.getElementById('hudA2').innerText = p + ' bar'; document.getElementById('hudB2').innerText = '18 bar';
+            document.getElementById('lcdP1').innerText = p;
+            logic.innerHTML = '<b>Palanca 10 Arriba (Subir Pluma):</b> Confluencia <b>P1 + P2</b> en <b>BOOM(1)</b> y <b>BOOM(2)</b> → Puerto <b>A2</b> extiende cilindros azules 3D (3 y 48).';
+        } else if (action === 'BOOM_DOWN') {
+            document.getElementById('hudA2').innerText = '24 bar'; document.getElementById('hudB2').innerText = '135 bar';
+            document.getElementById('lcdP1').innerText = '135';
+            logic.innerHTML = '<b>Palanca 10 Abajo (Bajar Pluma):</b> Válvula <b>BDRV</b> abre retorno de <b>A2</b> mientras <b>BOOM(1)</b> presuriza puerto <b>B2</b>.';
+        } else if (action !== 'NEUTRO') {
+            document.getElementById('lcdP1').innerText = '195';
+            logic.innerHTML = `<b>Palanca Activa (${action}):</b> Carrete desplazado dirigiendo flujo de alta presión en el modelo 3D.`;
+        } else {
+            document.getElementById('hudA2').innerText = '85 bar'; document.getElementById('hudB2').innerText = '32 bar';
+            document.getElementById('lcdP1').innerText = '35';
+            logic.innerHTML = '<b>Motor 3D Activo:</b> Arrastra la excavadora para girarla 360° o mueve la <b>Palanca 10 (PLUMA)</b> y <b>Palanca 6 (GIRO)</b>.';
+        }
+
+        renderHydraulicPlan(action, boomDeg);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+</script>
+</body>
+</html>
